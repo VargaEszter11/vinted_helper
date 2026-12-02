@@ -32,7 +32,7 @@ One TypeScript codebase runs on **iPhone, Android and the web**, talking to a sm
 
 1. **Identify.** A vision model reads the photos and fills in brand, item type, category, size, colour, material, condition and a search phrase. Anything you typed yourself is never overwritten.
 2. **Find prices.** Web search runs for your country's Vinted site and local marketplace, ranking local results first. A model sorts the results into new-price shops and second-hand listings. The code then verifies that every link comes from the search results and every price appears in the result's own text, so the model cannot invent a listing or a number.
-3. **Decide.** The verdict is plain code, not a model opinion. The resale estimate is the median of your own similar sales (3 or more), else the second-hand asking median minus 10%, else half the new price. Thin data shows **LOW CONFIDENCE**. All thresholds live in one config object ([`verdict.js`](backend/src/lib/verdict.js)).
+3. **Decide.** The verdict is plain code, not a model opinion. The resale estimate is the median of your own similar sales (3 or more), else the second-hand asking median minus 10%, else half the new price. Thin data, or fewer than two listings from your country, shows **LOW CONFIDENCE**, and foreign listings are labelled. All thresholds live in one config object ([`verdict.js`](backend/src/lib/verdict.js)).
 
 Results are cached for 24 hours, requests are rate limited per user, and the API key never leaves the server. The second-hand figures are asking prices, not sold prices, and nothing is requested from Vinted directly.
 

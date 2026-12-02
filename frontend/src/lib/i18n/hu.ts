@@ -247,6 +247,8 @@ export const hu: Record<keyof typeof en, string> = {
     'A {resale} eladási árral és {price} vételárral az árrés {margin}{percent}.',
   'prices.overrideLoss':
     'A {resale} eladási árral és {price} vételárral {loss}{percent} veszteség lenne.',
+  'prices.foreign': 'Külföldi',
+  'prices.foreignWarning': 'Csak {count} hazai hirdetés: ez külföldi árakra épül. Nézd meg a hazaiakat is.',
   'prices.leaning': '{verdict} felé hajlik',
   'verdict.BUY': 'VEDD',
   'verdict.MAYBE': 'TALÁN',

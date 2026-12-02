@@ -3,7 +3,14 @@ import { phraseWithBrand } from '../lib/brand.js';
 import { CATEGORIES, CONDITIONS } from '../lib/item-recognition.js';
 import { plainText } from '../lib/item-category.js';
 import { findOwnSales } from '../lib/own-sales.js';
-import { COUNTRY_CODES, CURRENCY_CODES, convertAmount, preferLocalListings, resolveMarket } from '../lib/markets.js';
+import {
+  COUNTRY_CODES,
+  CURRENCY_CODES,
+  convertAmount,
+  localHostPriority,
+  preferLocalListings,
+  resolveMarket,
+} from '../lib/markets.js';
 import { LookupUnavailableError, SEARCH_VERSION, searchPrices } from '../lib/price-search.js';
 import { VERDICT_CONFIG, computeVerdict } from '../lib/verdict.js';
 import { price } from './schemas.js';
@@ -150,11 +157,18 @@ export default async function buyCheckPriceRoutes(app) {
         ...VERDICT_CONFIG,
         buyMinMarginHuf: convertAmount(VERDICT_CONFIG.buyMinMarginHuf, 'HUF', market.currency) ?? VERDICT_CONFIG.buyMinMarginHuf,
       };
+      // Marked here rather than in the cache, so older cached results get it too.
+      for (const listing of [...web.used.listings, ...web.used.dropped]) {
+        listing.local = localHostPriority(listing.site, market) > 0;
+      }
       const verdict = computeVerdict(
         {
           price: body.price,
           ownSales,
-          usedPrices: preferLocalListings(web.used.listings, market).map((listing) => listing.price),
+          usedPrices: preferLocalListings(web.used.listings, market, thresholds.minLocalListings).map(
+            (listing) => listing.price,
+          ),
+          localCount: web.used.listings.filter((listing) => listing.local).length,
           newPriceMedian: web.new_price?.median ?? null,
         },
         thresholds,

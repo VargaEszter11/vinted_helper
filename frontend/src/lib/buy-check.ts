@@ -100,6 +100,8 @@ export type UsedListing = {
   url: string;
   /** The site the listing is on, for example vinted.hu. */
   site: string;
+  /** Whether the site belongs to the country chosen in Settings. */
+  local: boolean;
   price: number | null;
   size: string | null;
   condition: string | null;
@@ -133,6 +135,8 @@ export type PricesResult = {
       data_points: number;
       basis?: number;
     } | null;
+    /** The estimate rests on foreign asking prices: too few listings were from your country. */
+    foreign_prices: boolean;
     margin: number | null;
     margin_percent: number | null;
     explanation: string;

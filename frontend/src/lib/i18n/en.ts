@@ -245,6 +245,8 @@ export const en = {
     'With your resale price of {resale} and {price} to pay, the margin is {margin}{percent}.',
   'prices.overrideLoss':
     'With your resale price of {resale} and {price} to pay, you would lose {loss}{percent}.',
+  'prices.foreign': 'Foreign',
+  'prices.foreignWarning': 'Only {count} local listings: this relies on foreign prices. Check local ones before buying.',
   'prices.leaning': 'leaning {verdict}',
   'verdict.BUY': 'BUY',
   'verdict.MAYBE': 'MAYBE',

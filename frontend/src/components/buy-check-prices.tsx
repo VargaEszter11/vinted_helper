@@ -152,11 +152,22 @@ function PricesResultView({
   const override = parsePrice(overrideText);
   const [expanded, setExpanded] = useState(false);
   const listings = web.used.listings;
+  // The foreign-prices warning takes the room of one listing, so the result still fits a phone.
+  const preview = verdict.foreign_prices ? PREVIEW_LISTINGS - 1 : PREVIEW_LISTINGS;
 
   return (
     <View className="gap-3">
       <VerdictBadge verdict={verdict.verdict} leaning={verdict.leaning} />
       <Text className="text-sm text-slate-700 dark:text-slate-300">{explainVerdict(data, t)}</Text>
+
+      {verdict.foreign_prices ? (
+        <View className="flex-row items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 dark:border-amber-900 dark:bg-amber-950">
+          <Ionicons name="warning-outline" size={16} color="#b45309" />
+          <Text className="flex-1 text-xs text-amber-800 dark:text-amber-200">
+            {t('prices.foreignWarning', { count: listings.filter((listing) => listing.local).length })}
+          </Text>
+        </View>
+      ) : null}
 
       {!web.available ? (
         <View className="flex-row items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 dark:border-amber-900 dark:bg-amber-950">
@@ -195,7 +206,7 @@ function PricesResultView({
 
       {web.available ? (
         <View className="gap-2">
-          {(expanded ? listings : listings.slice(0, PREVIEW_LISTINGS)).map((listing) => (
+          {(expanded ? listings : listings.slice(0, preview)).map((listing) => (
             <ListingRow key={listing.url} listing={listing} />
           ))}
           {listings.length === 0 ? (
@@ -336,7 +347,8 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function ListingRow({ listing, muted = false }: { listing: UsedListing; muted?: boolean }) {
   const t = useT();
-  const details = [listing.site, listing.size, listing.condition].filter(Boolean).join(' · ');
+  const origin = listing.local ? null : t('prices.foreign');
+  const details = [origin, listing.site, listing.size, listing.condition].filter(Boolean).join(' · ');
   const reason = listing.reason ? translateServerMessage(listing.reason, t) : null;
   return (
     <LinkRow

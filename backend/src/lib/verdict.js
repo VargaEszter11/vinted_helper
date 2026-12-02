@@ -14,6 +14,8 @@ export const VERDICT_CONFIG = {
   minOwnSales: 3,
   /** Data points needed behind the estimate; fewer means low confidence. */
   minDataPoints: 2,
+  /** Listings from the user's country needed before an asking-price estimate is trusted. */
+  minLocalListings: 2,
 };
 
 const formatHuf = (value) => `${Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ft`;
@@ -71,15 +73,17 @@ function explain(estimate, price, margin, config) {
  * The buy/skip verdict, computed from the data (never by the AI).
  * Returns the verdict (BUY, MAYBE, SKIP or LOW_CONFIDENCE), the estimate it is based on,
  * the margin and a one-sentence explanation. LOW_CONFIDENCE still carries the margin and the
- * verdict it would otherwise be (`leaning`).
+ * verdict it would otherwise be (`leaning`). `foreign_prices` says the estimate rests on asking
+ * prices from abroad, because too few listings were from the user's country (`localCount`).
  */
-export function computeVerdict({ price, ownSales, usedPrices, newPriceMedian }, config = VERDICT_CONFIG) {
+export function computeVerdict({ price, ownSales, usedPrices, newPriceMedian, localCount }, config = VERDICT_CONFIG) {
   const estimate = estimateResale({ ownSales, usedPrices, newPriceMedian }, config);
   if (!estimate) {
     return {
       verdict: 'LOW_CONFIDENCE',
       leaning: null,
       estimate: null,
+      foreign_prices: false,
       margin: null,
       margin_percent: null,
       explanation: 'No price data was found for this item, so there is nothing to base a verdict on.',
@@ -88,11 +92,14 @@ export function computeVerdict({ price, ownSales, usedPrices, newPriceMedian }, 
 
   const margin = Math.round(estimate.value - price);
   const leaning = classifyMargin(margin, price, config);
-  const lowConfidence = estimate.data_points < config.minDataPoints || estimate.source === 'new_price';
+  const foreignPrices = estimate.source === 'used_asking' && localCount < config.minLocalListings;
+  const lowConfidence =
+    foreignPrices || estimate.data_points < config.minDataPoints || estimate.source === 'new_price';
   return {
     verdict: lowConfidence ? 'LOW_CONFIDENCE' : leaning,
     leaning,
     estimate,
+    foreign_prices: foreignPrices,
     margin,
     margin_percent: price > 0 ? Math.round((margin / price) * 100) : null,
     explanation: explain(estimate, price, margin, config),
