@@ -1,3 +1,4 @@
+import { isIndexPage, isItemPage } from './listing-pages.js';
 import { config } from '../config.js';
 import { mentionsBrand } from './brand.js';
 import { convertAmount, countryTld, localHostPriority, ratesNote, searchesFor } from './markets.js';
@@ -27,7 +28,7 @@ const MAX_OTHER_TEXT = 700;
 
 /** Search queries. {phrase} is the item's search phrase. Hungarian: "ár" = price, "használt eladó" = used, for sale. */
 /** Bump when the searches change, so results cached by an older version are not reused. */
-export const SEARCH_VERSION = 6;
+export const SEARCH_VERSION = 8;
 
 /** Hosts that sell second-hand or private ads: never a source of new prices. */
 const NOT_NEW_PRICE_HOSTS = ['vinted.', 'ebay.', 'facebook.', 'olx.', 'jofogas.', 'marketplace', 'aprohirdetes.', 'hardverapro.'];
@@ -255,23 +256,6 @@ function resultText(result, market) {
   return parts.join('\n').slice(0, limit);
 }
 
-/**
- * Category, brand and search result pages. They list many unrelated things, so a price on one
- * says nothing about this item.
- */
-export function isIndexPage(url, title = '') {
-  // Vatera titles these "... - árak, akciók, vásárlás olcsón - Vatera.hu".
-  if (/árak,\s*akciók,\s*vásárlás/i.test(title)) return true;
-  const host = hostOf(url);
-  if (!host) return false;
-  const path = new URL(url).pathname.toLowerCase();
-  if (host.startsWith('vinted.')) return /^\/(catalog|brand)(\/|$)/.test(path);
-  if (host.startsWith('ebay.')) return /^\/(sch|b)\//.test(path);
-  if (host.startsWith('olx.')) return /\/q-[^/]+/.test(path);
-  if (host.endsWith('wallapop.com')) return /^\/search(\/|$)/.test(path);
-  return false;
-}
-
 /** Numbered results from all searches, without duplicate links, index pages or entries without a usable link. */
 function numberResults(searches, market) {
   const list = [];
@@ -476,6 +460,8 @@ function assemble(reply, results, item, market) {
   for (const entry of reply.used_listings) {
     const result = byId.get(entry?.id);
     if (!result || usedAsNew.has(result.id) || seenListings.has(result.id)) continue;
+    // Left out altogether, not even listed as unused: its price belongs to no particular item.
+    if (!isItemPage(result.url, result.title)) continue;
     seenListings.add(result.id);
     const confirmed = confirmedAmount(textOf(result), entry?.price);
     const from = confirmed?.fromSnippet ? (confirmed.currency ?? market.currency) : entry?.currency;
@@ -506,7 +492,7 @@ function assemble(reply, results, item, market) {
   ]);
   for (const result of results) {
     if (claimed.has(result.id) || usedAsNew.has(result.id) || seenListings.has(result.id)) continue;
-    if (!isMarketplace(result.host, market)) continue;
+    if (!isMarketplace(result.host, market) || !isItemPage(result.url, result.title)) continue;
     if (item.brand && !mentionsBrand(textOf(result), item.brand)) continue;
     const confirmed = confirmedAmount(textOf(result), null);
     const price = confirmed
