@@ -148,6 +148,7 @@ const API_MESSAGES: Record<string, MessageKey> = {
   'Photo not found.': 'api.photoNotFound',
   'Bad status.': 'api.badStatus',
   'Sold items need a sold price and date.': 'api.soldNeedsPrice',
+  'The sale date cannot be in the future.': 'api.soldDateFuture',
   'Unknown category.': 'api.unknownCategory',
   'Photos must be JPEG files of at most 1.5 MB each.': 'api.jpeg15',
   'Photos must be JPEG files up to 5 MB.': 'api.jpeg5',

@@ -7,7 +7,7 @@ import { isJpeg } from '../lib/images.js';
 import { deleteItemPhotoFiles } from '../lib/photo-files.js';
 import { suggestItemCategory } from '../lib/suggest-item-category.js';
 import { photoLink } from '../lib/photo-links.js';
-import { idParams, isoDate, price } from './schemas.js';
+import { FUTURE_DATE_MESSAGE, idParams, isFutureDate, isoDate, price } from './schemas.js';
 
 const ITEM_SELECT = `
   select i.*, b.listed_for as bundle_listed_for,
@@ -152,6 +152,9 @@ export default async function itemRoutes(app) {
     if (b.status === 'sold' && (b.sold_for == null || b.sold_date == null)) {
       return reply.code(400).send({ message: 'Sold items need a sold price and date.' });
     }
+    if (b.status === 'sold' && isFutureDate(b.sold_date)) {
+      return reply.code(400).send({ message: FUTURE_DATE_MESSAGE });
+    }
     if (b.category != null && !isValidVintedCategoryId(b.category)) {
       return reply.code(400).send({ message: 'Unknown category.' });
     }
@@ -205,6 +208,7 @@ export default async function itemRoutes(app) {
       },
     },
     async (req, reply) => {
+      if (isFutureDate(req.body.sold_date)) return reply.code(400).send({ message: FUTURE_DATE_MESSAGE });
       // Sold on its own, so it leaves its bundle (bundles are sold with POST /bundles/:id/sold).
       const { rowCount } = await pool.query(
         `update items set status = 'sold', sold_for = $3, sold_date = $4, bundle_id = null

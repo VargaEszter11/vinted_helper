@@ -403,7 +403,7 @@ function LinkRow({
           </View>
         ) : null}
       </View>
-      <Text className={`text-sm font-semibold ${muted ? 'text-slate-500' : 'text-slate-900'}`}>{right}</Text>
+      <Text className={`text-sm font-semibold ${muted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-100'}`}>{right}</Text>
     </Pressable>
   );
 }

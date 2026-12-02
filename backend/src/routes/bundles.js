@@ -1,6 +1,6 @@
 import { pool } from '../db.js';
 import { dissolveSmallBundles, splitEvenly } from '../lib/bundles.js';
-import { idParams, isoDate, price } from './schemas.js';
+import { FUTURE_DATE_MESSAGE, idParams, isFutureDate, isoDate, price } from './schemas.js';
 
 /** An error Fastify answers with the given status code and message. */
 function httpError(statusCode, message) {
@@ -127,6 +127,7 @@ export default async function bundleRoutes(app) {
     },
     async (req, reply) =>
       inTransaction(async (client) => {
+        if (isFutureDate(req.body.sold_date)) return reply.code(400).send({ message: FUTURE_DATE_MESSAGE });
         if (req.body.item_ids) {
           await addItemsToNewBundle(client, {
             bundleId: req.params.id,

@@ -6,11 +6,13 @@ const MAX_PRICE = 9_999_999_999;
 
 /** Formats an amount in the currency chosen in Settings, like "4 500 Ft" or "45 €". */
 export function formatMoney(value: number): string {
-  const rounded = Math.round(value);
-  const digits = Math.abs(rounded)
+  const cents = Math.round(value * 100);
+  const absolute = Math.abs(cents);
+  const whole = Math.floor(absolute / 100)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
-  return `${rounded < 0 ? '-' : ''}${digits}${NBSP}${getCurrency().symbol}`;
+  const fraction = absolute % 100 === 0 ? '' : `,${String(absolute % 100).padStart(2, '0')}`;
+  return `${cents < 0 ? '-' : ''}${whole}${fraction}${NBSP}${getCurrency().symbol}`;
 }
 
 /** @deprecated Use formatMoney. Kept so older call sites keep working. */
@@ -67,7 +69,7 @@ export function parsePrice(input: string): { value: number | null; error?: strin
   }
   const cleaned = stripped.replace(/[\s ]/g, '').replace(',', '.');
   if (cleaned === '') return { value: null };
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) {
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
     return { value: null, error: getT()('price.invalid') };
   }
   const value = Number(cleaned);
@@ -89,6 +91,12 @@ export function isValidIsoDate(input: string): boolean {
   return (
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
+}
+
+/** The message key for a sale date that can't be saved, or null when it is fine. */
+export function soldDateProblem(input: string): 'itemForm.dateFormat' | 'itemForm.dateFuture' | null {
+  if (!isValidIsoDate(input)) return 'itemForm.dateFormat';
+  return input > todayIso() ? 'itemForm.dateFuture' : null;
 }
 
 export function errorMessage(error: unknown): string {

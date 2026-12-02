@@ -8,7 +8,7 @@ import {
   errorMessage,
   currencySymbol,
   formatHuf,
-  isValidIsoDate,
+  soldDateProblem,
   parsePrice,
   priceToInput,
   splitEvenly,
@@ -75,7 +75,8 @@ export function MarkSoldModal({
     const next: typeof errors = {};
     if (price.error) next.soldFor = price.error;
     else if (price.value === null) next.soldFor = t('itemForm.soldForRequired');
-    if (!isValidIsoDate(soldDate.trim())) next.soldDate = t('itemForm.dateFormat');
+    const dateProblem = soldDateProblem(soldDate.trim());
+    if (dateProblem) next.soldDate = t(dateProblem);
     if (asBundle && bundledIds.length === 0) next.items = t('soldModal.needOthers');
     setErrors(next);
     if (Object.keys(next).length > 0 || price.value === null) return;

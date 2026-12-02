@@ -27,7 +27,7 @@ const MAX_OTHER_TEXT = 700;
 
 /** Search queries. {phrase} is the item's search phrase. Hungarian: "ár" = price, "használt eladó" = used, for sale. */
 /** Bump when the searches change, so results cached by an older version are not reused. */
-export const SEARCH_VERSION = 5;
+export const SEARCH_VERSION = 6;
 
 /** Hosts that sell second-hand or private ads: never a source of new prices. */
 const NOT_NEW_PRICE_HOSTS = ['vinted.', 'ebay.', 'facebook.', 'olx.', 'jofogas.', 'marketplace', 'aprohirdetes.', 'hardverapro.'];
@@ -252,7 +252,24 @@ function resultText(result, market) {
   return parts.join('\n').slice(0, limit);
 }
 
-/** Numbered results from all searches, without duplicate links or entries without a usable link. */
+/**
+ * Category, brand and search result pages. They list many unrelated things, so a price on one
+ * says nothing about this item.
+ */
+export function isIndexPage(url, title = '') {
+  // Vatera titles these "... - árak, akciók, vásárlás olcsón - Vatera.hu".
+  if (/árak,\s*akciók,\s*vásárlás/i.test(title)) return true;
+  const host = hostOf(url);
+  if (!host) return false;
+  const path = new URL(url).pathname.toLowerCase();
+  if (host.startsWith('vinted.')) return /^\/(catalog|brand)(\/|$)/.test(path);
+  if (host.startsWith('ebay.')) return /^\/(sch|b)\//.test(path);
+  if (host.startsWith('olx.')) return /\/q-[^/]+/.test(path);
+  if (host.endsWith('wallapop.com')) return /^\/search(\/|$)/.test(path);
+  return false;
+}
+
+/** Numbered results from all searches, without duplicate links, index pages or entries without a usable link. */
 function numberResults(searches, market) {
   const list = [];
   const seen = new Set();
@@ -261,6 +278,7 @@ function numberResults(searches, market) {
       const host = typeof result?.url === 'string' ? hostOf(result.url) : null;
       if (!host || !/^https?:/i.test(result.url) || seen.has(result.url)) continue;
       seen.add(result.url);
+      if (isIndexPage(result.url, String(result.title ?? ''))) continue;
       list.push({
         id: 0,
         title: String(result.title ?? '').slice(0, 200),

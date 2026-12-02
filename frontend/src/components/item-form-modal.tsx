@@ -21,7 +21,7 @@ import {
   formatDateTime,
   currencySymbol,
   formatHuf,
-  isValidIsoDate,
+  soldDateProblem,
   parsePrice,
   priceToInput,
   todayIso,
@@ -125,7 +125,8 @@ export function ItemFormModal({
     if (status === 'sold') {
       if (sold.error) next.soldFor = sold.error;
       else if (sold.value === null) next.soldFor = t('itemForm.soldForRequired');
-      if (!isValidIsoDate(soldDate.trim())) next.soldDate = t('itemForm.dateFormat');
+      const dateProblem = soldDateProblem(soldDate.trim());
+      if (dateProblem) next.soldDate = t(dateProblem);
     }
 
     setErrors(next);

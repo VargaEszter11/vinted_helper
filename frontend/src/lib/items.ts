@@ -17,11 +17,24 @@ const toNumber = (value: unknown) => (value == null ? null : Number(value));
 
 const SEARCHABLE_FIELDS = ['name', 'brand', 'size', 'measurements', 'flaws'] as const;
 
-/** Case-insensitive match against the fields a person would look an item up by. */
+/** Lower case, without accents or apostrophes, so "levis pulover" finds "Levi's pulóver". */
+const searchForm = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’‘`´]/g, '')
+    .toLowerCase();
+
+/**
+ * Every word of the query must appear in one of the fields a person would look an item up by.
+ * In a query of several words, a very short one ("m") has to start a word.
+ */
 export function itemMatchesQuery(item: Item, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return SEARCHABLE_FIELDS.some((field) => item[field]?.toLowerCase().includes(needle));
+  const words = searchForm(query).split(/\s+/).filter(Boolean);
+  const text = searchForm(SEARCHABLE_FIELDS.map((field) => item[field] ?? '').join(' \n '));
+  const starts = text.split(/[^\p{L}\p{N}]+/u);
+  return words.every((word) =>
+    words.length > 1 && word.length <= 2 ? starts.some((s) => s.startsWith(word)) : text.includes(word),
+  );
 }
 
 export type ItemFilters = {
