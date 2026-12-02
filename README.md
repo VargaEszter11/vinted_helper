@@ -32,8 +32,7 @@ One TypeScript codebase runs on **iPhone, Android and the web**, talking to a sm
 
 1. **Identify.** A vision model reads the photos and fills in brand, item type, category, size, colour, material, condition and a search phrase. Anything you typed yourself is never overwritten.
 2. **Find prices.** Web search runs for your country's Vinted site and local marketplace, ranking local results first. A model sorts the results into new-price shops and second-hand listings. The code then verifies that every link comes from the search results and every price appears in the result's own text, so the model cannot invent a listing or a number.
-3. **Compare photos.** For the best second-hand listings, the vision model compares the listing photo with yours. Clearly different items are dropped, and the rest get a "Looks the same / similar" badge.
-4. **Decide.** The verdict is plain code, not a model opinion. The resale estimate is the median of your own similar sales (3 or more), else the second-hand asking median minus 10%, else half the new price. Thin data shows **LOW CONFIDENCE**. All thresholds live in one config object ([`verdict.js`](backend/src/lib/verdict.js)).
+3. **Decide.** The verdict is plain code, not a model opinion. The resale estimate is the median of your own similar sales (3 or more), else the second-hand asking median minus 10%, else half the new price. Thin data shows **LOW CONFIDENCE**. All thresholds live in one config object ([`verdict.js`](backend/src/lib/verdict.js)).
 
 Results are cached for 24 hours, requests are rate limited per user, and the API key never leaves the server. The second-hand figures are asking prices, not sold prices, and nothing is requested from Vinted directly.
 
@@ -109,7 +108,7 @@ Checks: `npx tsc --noEmit` (typecheck) and `npx expo lint` (lint) in `frontend/`
 
 - Each user can make 30 identifications and 20 real price lookups per hour (cache hits are free), with one lookup at a time.
 - When an item has a brand, searches are for that brand only, and open-web results that do not name it are dropped. Spelling variants (Levi's / Levis, H&M) count as the same brand.
-- Provider, model and prompt are constants in [`item-recognition.js`](backend/src/lib/item-recognition.js); photo comparison constants are in [`visual-match.js`](backend/src/lib/visual-match.js). Token usage of every check is logged.
+- Provider, model and prompt are constants in [`item-recognition.js`](backend/src/lib/item-recognition.js). Token usage of every check is logged.
 - To try a list of items from the terminal: `APP_USER=you APP_PASSWORD=... node backend/scripts/try-prices.mjs items.txt` (format at the top of that file).
 
 </details>

@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 import { SearchField, getBrandColor } from '@/components/ui';
-import { useT } from '@/lib/i18n';
+import { categoryPath, categoryPathOf, foldText, searchCategories } from '@/lib/category-names';
+import { useLanguage, useT } from '@/lib/i18n';
 import {
-  searchVintedCategories,
   vintedCategoryById,
   type ItemVintedCategory,
   type VintedCategoryEntry,
@@ -16,9 +16,9 @@ const LIST_MAX_HEIGHT = 320;
 type CategoryOption = { value: ItemVintedCategory; label: string };
 
 function filterOptionsByQuery(options: CategoryOption[], query: string) {
-  const needle = query.trim().toLowerCase();
+  const needle = foldText(query.trim());
   if (!needle) return options;
-  return options.filter((option) => option.label.toLowerCase().includes(needle));
+  return options.filter((option) => foldText(option.label).includes(needle));
 }
 
 /** Filter chip for list screens: searchable list of categories that appear in the inventory. */
@@ -32,21 +32,27 @@ export function CategoryFilterSelect({
   onChange: (value: ItemVintedCategory | null) => void;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const selectedLabel =
-    options.find((option) => option.value === value)?.label ??
-    (value ? vintedCategoryById(value)?.path : null);
+  const named = useMemo(
+    () =>
+      options
+        .map((option) => ({ value: option.value, label: categoryPath(option.value, language) ?? option.label }))
+        .sort((a, b) => a.label.localeCompare(b.label, language)),
+    [options, language],
+  );
+  const selectedLabel = value ? (categoryPath(value, language) ?? named.find((o) => o.value === value)?.label) : null;
   const active = selectedLabel != null;
   const results = useMemo(() => {
-    if (options.length > 0) {
-      return filterOptionsByQuery(options, query);
+    if (named.length > 0) {
+      return filterOptionsByQuery(named, query);
     }
-    return searchVintedCategories(query).map((entry) => ({
+    return searchCategories(query, language).map((entry) => ({
       value: entry.id,
-      label: entry.path,
+      label: categoryPathOf(entry, language),
     }));
-  }, [options, query]);
+  }, [named, query, language]);
 
   function close() {
     setOpen(false);
@@ -149,11 +155,12 @@ export function CategoryPicker({
   disabled?: boolean;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   const selected = value ? vintedCategoryById(value) : null;
-  const results = useMemo(() => searchVintedCategories(query), [query]);
+  const results = useMemo(() => searchCategories(query, language), [query, language]);
 
   function choose(entry: VintedCategoryEntry) {
     onChange(entry.id);
@@ -182,7 +189,7 @@ export function CategoryPicker({
         <Text
           numberOfLines={2}
           className={`flex-1 text-sm ${selected ? 'font-medium text-teal-900 dark:text-teal-100' : 'text-slate-600 dark:text-slate-300'}`}>
-          {selected ? selected.path : t('category.choose')}
+          {selected ? categoryPathOf(selected, language) : t('category.choose')}
         </Text>
         <Ionicons name="chevron-down" size={16} color="#64748b" />
       </Pressable>
@@ -238,7 +245,7 @@ export function CategoryPicker({
                     <Text
                       numberOfLines={2}
                       className={`text-sm leading-snug ${active ? 'font-semibold text-teal-900 dark:text-teal-100' : 'text-slate-800 dark:text-slate-200'}`}>
-                      {item.path}
+                      {categoryPathOf(item, language)}
                     </Text>
                   </Pressable>
                 );

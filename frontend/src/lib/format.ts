@@ -94,8 +94,11 @@ export function isValidIsoDate(input: string): boolean {
 }
 
 /** The message key for a sale date that can't be saved, or null when it is fine. */
-export function soldDateProblem(input: string): 'itemForm.dateFormat' | 'itemForm.dateFuture' | null {
-  if (!isValidIsoDate(input)) return 'itemForm.dateFormat';
+export function soldDateProblem(
+  input: string,
+): 'itemForm.dateFormat' | 'itemForm.dateInvalid' | 'itemForm.dateFuture' | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) return 'itemForm.dateFormat';
+  if (!isValidIsoDate(input)) return 'itemForm.dateInvalid';
   return input > todayIso() ? 'itemForm.dateFuture' : null;
 }
 

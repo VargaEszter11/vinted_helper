@@ -1,19 +1,15 @@
 import { pool } from '../db.js';
 import { phraseWithBrand } from '../lib/brand.js';
-import { MAX_IMAGE_BYTES, isJpeg } from '../lib/images.js';
 import { CATEGORIES, CONDITIONS } from '../lib/item-recognition.js';
 import { plainText } from '../lib/item-category.js';
 import { findOwnSales } from '../lib/own-sales.js';
 import { COUNTRY_CODES, CURRENCY_CODES, convertAmount, preferLocalListings, resolveMarket } from '../lib/markets.js';
 import { LookupUnavailableError, SEARCH_VERSION, searchPrices } from '../lib/price-search.js';
 import { VERDICT_CONFIG, computeVerdict } from '../lib/verdict.js';
-import { addVisualMatch } from '../lib/visual-match.js';
 import { price } from './schemas.js';
 
 const CHECKS_PER_HOUR = 20;
 const CACHE_HOURS = 24;
-/** Photos of the item used for the photo comparison of listings. */
-const MAX_COMPARE_IMAGES = 2;
 
 const optionalText = { type: ['string', 'null'], maxLength: 80 };
 
@@ -31,15 +27,10 @@ const pricesSchema = {
       size: optionalText,
       colour: optionalText,
       condition: { type: ['string', 'null'], enum: [...CONDITIONS, '', null] },
-      // Base64 JPEGs of the item, for the photo comparison. Optional: without them the lookup
-      // compares text only.
-      images: {
-        type: 'array',
-        maxItems: MAX_COMPARE_IMAGES,
-        items: { type: 'string', minLength: 100, maxLength: Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4 },
-      },
       country: { type: 'string', enum: COUNTRY_CODES },
       currency: { type: 'string', enum: CURRENCY_CODES },
+      // The language the model writes its notes and reasons in.
+      language: { type: 'string', enum: ['en', 'hu'] },
     },
   },
 };
@@ -86,15 +77,11 @@ export default async function buyCheckPriceRoutes(app) {
       item.brand,
     );
     const market = resolveMarket(body.country, body.currency);
-    const key = cacheKey(`${market.country} ${market.currency} ${item.search_phrase}`);
+    const language = body.language ?? 'en';
+    const key = cacheKey(`${market.country} ${market.currency} ${language} ${item.search_phrase}`);
     if (key.length < 2) {
       return reply.code(400).send({ message: 'Enter a search phrase (or a brand and item type) first.' });
     }
-    const images = body.images ?? [];
-    if (!images.every(isJpeg)) {
-      return reply.code(400).send({ message: 'Photos must be JPEG files of at most 1.5 MB each.' });
-    }
-
     if (running.has(userId)) {
       return reply.code(429).send({ message: 'A price check is already running. Wait for it to finish.' });
     }
@@ -111,14 +98,12 @@ export default async function buyCheckPriceRoutes(app) {
 
       let web;
       let cache = null;
-      // The hourly lookup this request used, if it called a provider.
-      let slotId = null;
       if (cached.rowCount > 0) {
         web = { ...cached.rows[0].data, available: true };
         cache = { hit: true, fetched_at: cached.rows[0].created_at };
       } else {
         // Only lookups that call the provider count against the limit; failed ones are refunded.
-        slotId = await takeSlot(userId);
+        const slotId = await takeSlot(userId);
         if (slotId === null) {
           return reply
             .code(429)
@@ -126,7 +111,7 @@ export default async function buyCheckPriceRoutes(app) {
         }
 
         try {
-          const found = await searchPrices(item, market);
+          const found = await searchPrices(item, market, language);
           web = { ...found.web, available: true };
           await pool.query(
             `insert into price_cache (key, data) values ($1, $2)
@@ -138,7 +123,6 @@ export default async function buyCheckPriceRoutes(app) {
           req.log.info({ usage: found.usage, searches: found.searches }, 'buy check prices');
         } catch (error) {
           await refundSlot(slotId);
-          slotId = null;
           if (error.providerStatus) {
             req.log.error(
               { providerStatus: error.providerStatus, providerDetail: error.providerDetail },
@@ -162,21 +146,6 @@ export default async function buyCheckPriceRoutes(app) {
         }
       }
 
-      // Photo comparison: the listings are checked against the user's photos. This depends on
-      // the photos, so it is never cached; the cached part above stays the same for everyone.
-      let visual = { used: false, compared: 0, dropped: 0, note: null };
-      if (images.length > 0 && web.available && web.used.listings.length > 0) {
-        const borrowed = slotId === null; // a cache hit: this comparison is the only provider call
-        if (borrowed) slotId = await takeSlot(userId);
-        if (slotId === null) {
-          visual.note = 'The photo comparison was skipped: you have used all your lookups for this hour.';
-        } else {
-          const result = await addVisualMatch(web, images, market);
-          visual = { used: result.ran, compared: result.compared, dropped: result.dropped, note: result.note };
-          if (borrowed && !result.ran) await refundSlot(slotId);
-        }
-      }
-
       const thresholds = {
         ...VERDICT_CONFIG,
         buyMinMarginHuf: convertAmount(VERDICT_CONFIG.buyMinMarginHuf, 'HUF', market.currency) ?? VERDICT_CONFIG.buyMinMarginHuf,
@@ -195,7 +164,6 @@ export default async function buyCheckPriceRoutes(app) {
         item,
         price: body.price,
         web,
-        visual,
         cache,
         own_sales: ownSales,
         verdict,

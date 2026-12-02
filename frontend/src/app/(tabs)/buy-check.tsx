@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { NO_PRICES, PricesSection, type PricesState } from '@/components/buy-check-prices';
 import { PhotoTile, TILE_SIZE } from '@/components/photo-picker';
@@ -17,7 +17,7 @@ import {
   type PricesInput,
   type ResultField,
 } from '@/lib/buy-check';
-import { currencySymbol, errorMessage, parsePrice } from '@/lib/format';
+import { currencySymbol, errorMessage, formatMoney, parsePrice } from '@/lib/format';
 import { useT, type MessageKey } from '@/lib/i18n';
 import { pickPhotos } from '@/lib/photos';
 import type { LocalPhoto } from '@/lib/types';
@@ -76,6 +76,9 @@ export default function BuyCheckScreen() {
   const [checkId, setCheckId] = useState(0);
   const [prices, setPrices] = useState<PricesState>(NO_PRICES);
   const priceRun = useRef(0);
+  // With a result on screen the form folds away, so the answer fits on a phone.
+  const [formOpen, setFormOpen] = useState(true);
+  const scroll = useRef<ScrollView>(null);
 
   const price = parsePrice(priceText);
   // A new check waits for a running price lookup: the server runs one lookup at a time per user.
@@ -103,9 +106,7 @@ export default function BuyCheckScreen() {
     const run = ++priceRun.current;
     setPrices({ loading: true, error: null, data: null });
     try {
-      // The first two photos are sent too, so the listings can be compared with the item itself.
-      const images = photos.slice(0, 2).map((photo) => photo.base64);
-      const data = await findPrices({ ...item, price: forPrice, images });
+      const data = await findPrices({ ...item, price: forPrice });
       if (run === priceRun.current) setPrices({ loading: false, error: null, data });
     } catch (e) {
       if (run === priceRun.current) setPrices({ loading: false, error: errorMessage(e), data: null });
@@ -122,6 +123,8 @@ export default function BuyCheckScreen() {
       setResult(next);
       setEdits(nextEdits);
       setCheckId((current) => current + 1);
+      setFormOpen(false);
+      scroll.current?.scrollTo({ y: 0, animated: false });
       // Prices are looked up right away, without another tap. Not awaited: the item card shows now.
       void lookupPrices(pricesItem(nextEdits), next.price);
     } catch (e) {
@@ -143,18 +146,34 @@ export default function BuyCheckScreen() {
     setError(null);
     setResult(null);
     setEdits(null);
+    setFormOpen(true);
   }
 
   const hasAnything = photos.length > 0 || priceText !== '' || brand !== '' || colour !== '' ||
     size !== '' || condition !== null || result !== null;
 
+  const collapsed = result !== null && !formOpen && !checking;
+
   return (
     <ScrollView
+      ref={scroll}
       className="flex-1 bg-slate-50 dark:bg-slate-950"
-      contentContainerClassName="items-center p-4"
+      contentContainerClassName="items-center p-3"
       keyboardShouldPersistTaps="handled">
-      <View className="w-full max-w-xl gap-4">
+      <View className="w-full max-w-xl gap-3">
         {error ? <ErrorBanner message={error} /> : null}
+
+        {collapsed ? (
+          <View className="flex-row items-center gap-2">
+            {photos[0] ? <Image source={{ uri: photos[0].uri }} className="h-10 w-10 rounded-lg" /> : null}
+            <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {formatMoney(result.price)}
+            </Text>
+            <Button title={t('buyCheck.editInputs')} variant="secondary" size="sm" onPress={() => setFormOpen(true)} />
+            <Button title={t('buyCheck.newCheck')} icon="add" size="sm" onPress={clear} disabled={busy} />
+          </View>
+        ) : (
+          <>
 
         <View className="gap-2">
           <Text className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -251,6 +270,9 @@ export default function BuyCheckScreen() {
             <Button title={t('buyCheck.clear')} variant="secondary" onPress={clear} disabled={checking} />
           ) : null}
         </View>
+
+          </>
+        )}
 
         {checking ? (
           <Text className="text-sm text-slate-500 dark:text-slate-400">{t('buyCheck.looking')}</Text>

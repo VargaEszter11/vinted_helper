@@ -183,9 +183,6 @@ const API_MESSAGES: Record<string, MessageKey> = {
   'The file is incomplete (the upload was cut off).': 'api.incompleteFile',
   'One of the searches failed, so the result may be incomplete.': 'api.searchFailed',
   'The search found nothing for this item.': 'api.searchNothing',
-  'No listing photos could be read, so only the text was compared.': 'api.visualNoPhotos',
-  'The photo comparison is unavailable right now, so only the text was compared.': 'api.visualUnavailable',
-  'The photo comparison was skipped: you have used all your lookups for this hour.': 'api.visualSkipped',
   'The price could not be confirmed in the search result.': 'api.priceUnconfirmed',
   'Not the same kind of item.': 'api.notSameKind',
   'Taken from the listing snippet.': 'api.fromSnippet',
@@ -198,6 +195,9 @@ const API_MESSAGES: Record<string, MessageKey> = {
 };
 
 const API_PATTERNS: { pattern: RegExp; key: MessageKey; name: string }[] = [
+  { pattern: /^Converted at approximate rates: (.+)\.$/, key: 'api.ratesList', name: 'rates' },
+  { pattern: /^The listing does not mention the brand (.+)\.$/, key: 'api.wrongBrand', name: 'brand' },
+  { pattern: /^(.+) One of the searches failed, so the result may be incomplete\.$/, key: 'api.noteAndSearchFailed', name: 'note' },
   { pattern: /^You have used all (\d+) price checks for this hour\. Try again later\.$/, key: 'api.priceChecksUsedUp', name: 'count' },
   { pattern: /^You have used all (\d+) checks for this hour\. Try again later\.$/, key: 'api.checksUsedUp', name: 'count' },
   { pattern: /^An item can have at most (\d+) photos\.$/, key: 'api.tooManyPhotos', name: 'count' },

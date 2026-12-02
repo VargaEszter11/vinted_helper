@@ -63,7 +63,9 @@ function localSites(market) {
   return [market.vinted, market.extra].filter(Boolean).join(' and ');
 }
 
-function systemPrompt(market) {
+const LANGUAGE_NAMES = { en: 'English', hu: 'Hungarian' };
+
+function systemPrompt(market, language) {
   const locals = localSites(market);
   const tld = countryTld(market);
   return `You read web search results to find prices for one clothing item that a second-hand reseller in ${market.country} might buy. You are given the item and a numbered list of search results (id, title, site, link, text). Use ONLY these results.
@@ -84,7 +86,8 @@ Rules:
 - "used_listings": results that are second-hand or private listings (Vinted, Jofogas, eBay, Facebook Marketplace, other resale sites, or a shop's used section) for this kind of item, with an asking price. Put local ${market.country} listings first in the array. Include every such listing that has a price, not just a few. A result can be in only one of the two lists.
 - Set "same_item" to true for a useful price comparison: the same kind of garment from the same brand (the exact model is a plus, not required), a similar size range (one size away is fine), the adult version. Set it to false for the wrong kind of item, a clearly different size range, a kids' version, a bundle or lot of several items, "wanted" posts, accessories or parts, and give a short "reason" for every false. For true, "reason" is a few words on why it matches.
 - Use null for "size" or "condition" when the text does not say.
-- Use empty lists when nothing fits. "note" is one short sentence about anything the reseller should know (for example that few results were found), or null.`;
+- Use empty lists when nothing fits. "note" is one short sentence about anything the reseller should know (for example that few results were found), or null.
+- Write "note" and every "reason" in ${LANGUAGE_NAMES[language] ?? 'English'}.`;
 }
 
 const RETRY_PROMPT = 'That was not a valid JSON object in the required format. Reply again with ONLY the JSON object.';
@@ -548,7 +551,7 @@ function assemble(reply, results, item, market) {
  * Looks up new prices and second-hand asking prices for an item with plain web searches.
  * Throws LookupUnavailableError when the searches fail. Never retries a search.
  */
-export async function searchPrices(item, market) {
+export async function searchPrices(item, market, language = 'en') {
   if (!config.deepseekApiKey) {
     throw new LookupUnavailableError('Price lookup is not set up on this server.');
   }
@@ -585,7 +588,7 @@ export async function searchPrices(item, market) {
   }
 
   const messages = [
-    { role: 'system', content: systemPrompt(market) },
+    { role: 'system', content: systemPrompt(market, language) },
     { role: 'user', content: userMessage(item, results, market) },
   ];
   let reply = await callModel(messages);

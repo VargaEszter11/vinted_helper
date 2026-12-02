@@ -136,7 +136,7 @@ export default function ItemsScreen() {
   const thumbSize = wide ? 48 : 40;
   const rowClass = wide ? 'gap-4 px-4' : 'gap-2 px-3';
   const moneyClass = wide ? 'w-28 text-sm' : 'w-[68px] text-[13px]';
-  const actionClass = wide ? 'w-32' : 'w-16';
+  const actionClass = wide ? 'w-32' : 'w-[76px]';
 
   function closeAndReload() {
     setEditing(undefined);
@@ -171,9 +171,9 @@ export default function ItemsScreen() {
             {item.name}
           </Text>
           {wide ? null : (
-            <View className="flex-row items-center gap-1.5">
+            <View className="flex-row flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <StatusBadge status={item.status} />
-              <Text className="text-xs text-slate-500 dark:text-slate-400">{item.status_changed_at.slice(0, 10)}</Text>
+              <Text numberOfLines={1} className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{item.status_changed_at.slice(0, 10)}</Text>
             </View>
           )}
         </View>

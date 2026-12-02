@@ -122,6 +122,7 @@ export function ItemFormModal({
     if (bought.error) next.boughtFor = bought.error;
     else if (bought.value === null) next.boughtFor = t('itemForm.boughtRequired');
     if (listed.error) next.listedFor = listed.error;
+    else if (listed.value === 0) next.listedFor = t('itemForm.listedZero');
     if (status === 'sold') {
       if (sold.error) next.soldFor = sold.error;
       else if (sold.value === null) next.soldFor = t('itemForm.soldForRequired');

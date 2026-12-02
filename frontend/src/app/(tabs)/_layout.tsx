@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { setToken } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -12,6 +13,9 @@ export default function TabLayout() {
   const { theme, brandColor, brandTint } = useTheme();
   const t = useT();
   const dark = theme === 'dark';
+  const { bottom } = useSafeAreaInsets();
+  // The default height cuts off the bottom of the labels in browsers.
+  const webTabBar = Platform.OS === 'web' ? { height: 60 + bottom, paddingBottom: 6 + bottom } : null;
   return (
     <Tabs
       screenOptions={{
@@ -20,6 +24,7 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: dark ? '#0f172a' : '#ffffff',
           borderTopColor: dark ? '#1e293b' : '#e2e8f0',
+          ...webTabBar,
         },
         headerStyle: { backgroundColor: dark ? '#0f172a' : '#ffffff' },
         headerTitleStyle: { color: dark ? '#f1f5f9' : '#0f172a' },

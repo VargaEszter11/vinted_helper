@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
-import { Thumbnail } from '@/components/thumbnail';
 import { Button, ErrorBanner, PriceField } from '@/components/ui';
 import {
   classifyMargin,
@@ -256,16 +255,6 @@ function PricesResultView({
             </View>
           ) : null}
 
-          {data.visual.compared > 0 ? (
-            <Text className="text-xs text-slate-500 dark:text-slate-400">
-              {t('prices.visualCompared', { compared: data.visual.compared })}
-              {data.visual.dropped > 0 ? t('prices.visualDropped', { dropped: data.visual.dropped }) : ''}
-              .
-            </Text>
-          ) : null}
-          {data.visual.note ? (
-            <Text className="text-xs text-slate-500 dark:text-slate-400">{translateServerMessage(data.visual.note, t)}</Text>
-          ) : null}
           {web.rates_note ? (
             <Text className="text-xs text-slate-500 dark:text-slate-400">{translateServerMessage(web.rates_note, t)}</Text>
           ) : null}
@@ -356,14 +345,6 @@ function ListingRow({ listing, muted = false }: { listing: UsedListing; muted?: 
       right={listing.price !== null ? formatHuf(listing.price) : '—'}
       detail={[details, muted ? reason : null].filter(Boolean).join(' — ') || null}
       muted={muted}
-      image={listing.image_url}
-      badge={
-        listing.visual?.match === 'same'
-          ? t('prices.looksSame')
-          : listing.visual?.match === 'similar'
-            ? t('prices.looksSimilar')
-            : null
-      }
     />
   );
 }
@@ -375,33 +356,23 @@ function LinkRow({
   right,
   detail,
   muted = false,
-  image,
-  badge = null,
 }: {
   title: string;
   url: string;
   right: string;
   detail: string | null;
   muted?: boolean;
-  image?: string | null;
-  badge?: string | null;
 }) {
   return (
     <Pressable
       onPress={() => openLink(url)}
       accessibilityRole="link"
       className="flex-row items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 active:bg-slate-50 dark:border-slate-700 dark:active:bg-slate-800">
-      {image ? <Thumbnail uri={image} size={48} /> : null}
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={2} className={`text-sm font-medium ${muted ? 'text-slate-500 dark:text-slate-400' : 'text-teal-700 dark:text-teal-300'}`}>
           {title}
         </Text>
         {detail ? <Text className="text-xs text-slate-500 dark:text-slate-400">{detail}</Text> : null}
-        {badge ? (
-          <View className="self-start rounded-full bg-emerald-100 px-2 py-0.5">
-            <Text className="text-xs font-medium text-emerald-800">{badge}</Text>
-          </View>
-        ) : null}
       </View>
       <Text className={`text-sm font-semibold ${muted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-100'}`}>{right}</Text>
     </Pressable>
